@@ -1,122 +1,149 @@
-import 'package:material_ui/material_ui.dart';
+import 'dart:convert';
 
-void main() {
-  runApp(const MyApp());
+import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+
+// Cuando configures Firebase con `flutterfire configure`, descomenta estas líneas
+// y agrega `firebase_core` en pubspec.yaml:
+// import 'package:firebase_core/firebase_core.dart';
+// import 'firebase_options.dart';
+
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // Descomenta cuando hayas generado `firebase_options.dart`:
+  // await Firebase.initializeApp(
+  //   options: DefaultFirebaseOptions.currentPlatform,
+  // );
+
+  runApp(const FirebaseApiLabApp());
 }
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+/// DTO simple para demostrar deserialización JSON desde una API REST.
+class LabPostDto {
+  final int id;
+  final String title;
+  final String body;
 
-  // This widget is the root of your application.
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Flutter Demo',
-      theme: ThemeData(
-        // This is the theme of your application.
-        //
-        // TRY THIS: Try running your application with "flutter run". You'll see
-        // the application has a purple toolbar. Then, without quitting the app,
-        // try changing the seedColor in the colorScheme below to Colors.green
-        // and then invoke "hot reload" (save your changes or press the "hot
-        // reload" button in a Flutter-supported IDE, or press "r" if you used
-        // the command line to start the app).
-        //
-        // Notice that the counter didn't reset back to zero; the application
-        // state is not lost during the reload. To reset the state, use hot
-        // restart instead.
-        //
-        // This works for code too, not just values: Most code changes can be
-        // tested with just a hot reload.
-        colorScheme: .fromSeed(seedColor: Colors.deepPurple),
-      ),
-      home: const MyHomePage(title: 'Flutter Demo Home Page'),
+  const LabPostDto({
+    required this.id,
+    required this.title,
+    required this.body,
+  });
+
+  factory LabPostDto.fromJson(Map<String, dynamic> json) {
+    return LabPostDto(
+      id: json['id'] as int? ?? 0,
+      title: json['title'] as String? ?? 'Sin título',
+      body: json['body'] as String? ?? '',
     );
   }
 }
 
-class MyHomePage extends StatefulWidget {
-  const MyHomePage({super.key, required this.title});
-
-  // This widget is the home page of your application. It is stateful, meaning
-  // that it has a State object (defined below) that contains fields that affect
-  // how it looks.
-
-  // This class is the configuration for the state. It holds the values (in this
-  // case the title) provided by the parent (in this case the App widget) and
-  // used by the build method of the State. Fields in a Widget subclass are
-  // always marked "final".
-
-  final String title;
+class FirebaseApiLabApp extends StatelessWidget {
+  const FirebaseApiLabApp({super.key});
 
   @override
-  State<MyHomePage> createState() => _MyHomePageState();
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'AFD-200 · Módulo 4: Firebase & API REST',
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepOrange),
+        useMaterial3: true,
+      ),
+      home: const RestApiDemoPage(),
+    );
+  }
 }
 
-class _MyHomePageState extends State<MyHomePage> {
-  int _counter = 0;
+class RestApiDemoPage extends StatefulWidget {
+  const RestApiDemoPage({super.key});
 
-  void _incrementCounter() {
+  @override
+  State<RestApiDemoPage> createState() => _RestApiDemoPageState();
+}
+
+class _RestApiDemoPageState extends State<RestApiDemoPage> {
+  Future<List<LabPostDto>>? _postsFuture;
+
+  Future<List<LabPostDto>> _fetchSamplePosts() async {
+    final uri = Uri.parse(
+      'https://jsonplaceholder.typicode.com/posts?_limit=5',
+    );
+    final response = await http.get(uri);
+
+    if (response.statusCode != 200) {
+      throw Exception('Error HTTP ${response.statusCode} al consultar API REST');
+    }
+
+    final List<dynamic> decoded = jsonDecode(response.body) as List<dynamic>;
+    return decoded
+        .map((item) => LabPostDto.fromJson(item as Map<String, dynamic>))
+        .toList();
+  }
+
+  void _loadPosts() {
     setState(() {
-      // This call to setState tells the Flutter framework that something has
-      // changed in this State, which causes it to rerun the build method below
-      // so that the display can reflect the updated values. If we changed
-      // _counter without calling setState(), then the build method would not be
-      // called again, and so nothing would appear to happen.
-      _counter++;
+      _postsFuture = _fetchSamplePosts();
     });
   }
 
   @override
+  void initState() {
+    super.initState();
+    _loadPosts();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    // This method is rerun every time setState is called, for instance as done
-    // by the _incrementCounter method above.
-    //
-    // The Flutter framework has been optimized to make rerunning build methods
-    // fast, so that you can just rebuild anything that needs updating rather
-    // than having to individually change instances of widgets.
     return Scaffold(
       appBar: AppBar(
-        // TRY THIS: Try changing the color here to a specific color (to
-        // Colors.amber, perhaps?) and trigger a hot reload to see the AppBar
-        // change color while the other colors stay the same.
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        // Here we take the value from the MyHomePage object that was created by
-        // the App.build method, and use it to set our appbar title.
-        title: Text(widget.title),
+        title: const Text('Módulo 4: Firebase & API REST'),
+        actions: [
+          IconButton(
+            onPressed: _loadPosts,
+            icon: const Icon(Icons.refresh),
+            tooltip: 'Recargar datos REST',
+          ),
+        ],
       ),
-      body: Center(
-        // Center is a layout widget. It takes a single child and positions it
-        // in the middle of the parent.
+      body: Padding(
+        padding: const EdgeInsets.all(16),
         child: Column(
-          // Column is also a layout widget. It takes a list of children and
-          // arranges them vertically. By default, it sizes itself to fit its
-          // children horizontally, and tries to be as tall as its parent.
-          //
-          // Column has various properties to control how it sizes itself and
-          // how it positions its children. Here we use mainAxisAlignment to
-          // center the children vertically; the main axis here is the vertical
-          // axis because Columns are vertical (the cross axis would be
-          // horizontal).
-          //
-          // TRY THIS: Invoke "debug painting" (choose the "Toggle Debug Paint"
-          // action in the IDE, or press "p" in the console), to see the
-          // wireframe for each widget.
-          mainAxisAlignment: .center,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('You have pushed the button this many times:'),
-            Text(
-              '$_counter',
-              style: Theme.of(context).textTheme.headlineMedium,
+            const Card(
+              child: Padding(
+                padding: EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Estado de Conectividad · AFD-200',
+                      style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    SizedBox(height: 6),
+                    Text(
+                      '• API REST + JSON: Activa mediante paquete http y DTO.\n'
+                      '• Firebase (Auth / Firestore): Listo para vincular con '
+                      '`firebase_core`, `flutterfire configure` y `Firebase.initializeApp()`.',
+                    ),
+                  ],
+                ),
+              ),
             ),
-          ],
-        ),
-      ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _incrementCounter,
-        tooltip: 'Increment',
-        child: const Icon(Icons.add),
-      ),
-    );
-  }
-}
+            const SizedBox(height: 12),
+            Expanded(
+              child: FutureBuilder<List<LabPostDto>>(
+                future: _postsFuture,
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState == ConnectionState.waiting) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
+                  if (snapshot.hasError) {
+                    return Center(
+                      child: Text
