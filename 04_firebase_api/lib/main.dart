@@ -146,4 +146,38 @@ class _RestApiDemoPageState extends State<RestApiDemoPage> {
                   }
                   if (snapshot.hasError) {
                     return Center(
-                      child: Text
+                      child: Text('Error al cargar: ${snapshot.error}'),
+                    );
+                  }
+                  final posts = snapshot.data ?? const [];
+                  return ListView.separated(
+                    itemCount: posts.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 8),
+                    itemBuilder: (context, index) {
+                      final post = posts[index];
+                      return Card(
+                        child: ListTile(
+                          leading: CircleAvatar(child: Text('${post.id}')),
+                          title: Text(
+                            post.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          subtitle: Text(
+                            post.body,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      );
+                    },
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
