@@ -1,0 +1,43 @@
+# Miscellaneous
+*.class
+*.log
+*.pyc
+*.swp
+.DS_Store
+.atom/
+.buildlog/
+.history
+.svn/
+.swiftpm
+
+# IntelliJ project files
+.idea/
+*.iml
+*.iws
+*.ipr
+out/
+
+# VS Code project files
+.vscode/
+
+# Flutter/Dart build artifacts
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.pub/
+build/
+
+# Android build artifacts
+android/app/debug
+android/app/profile
+android/app/release
+
+# iOS build artifacts
+ios/Pods/
+ios/Runner.xcworkspace
+ios/.symlinks/
+
+# Environment variables
+.env
